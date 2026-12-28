@@ -23,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFive();
 
-        if ($this->app->environment('production')) {
+        if (!$this->app->environment('local')) {
             URL::forceScheme('https');
         }
     }
