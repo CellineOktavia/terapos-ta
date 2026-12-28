@@ -134,7 +134,7 @@
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
                 <h3 class="fw-bold text-dark mb-1">Backup Database</h3>
-                <p class="text-muted small mb-0">Amankan data sistem dengan membuat dan mengunduh salinan database SQLite.
+                <p class="text-muted small mb-0">Amankan data sistem dengan membuat dan mengunduh salinan database MySQL.
                 </p>
             </div>
         </div>
@@ -163,7 +163,7 @@
                         <div class="stat-card-backup border-start border-primary border-4">
                             <span class="label-title text-primary">Tipe Database</span>
                             <div class="fs-4 fw-bold text-dark d-flex align-items-center gap-2">
-                                <i class="bi bi-database-fill text-primary"></i> SQLite Database
+                                <i class="bi bi-database-fill text-primary"></i> MySQL Database
                             </div>
                         </div>
                     </div>
