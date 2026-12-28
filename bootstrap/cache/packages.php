@@ -60,11 +60,4 @@
       0 => 'Termwind\\Laravel\\TermwindServiceProvider',
     ),
   ),
-  'tursodatabase/turso-driver-laravel' => 
-  array (
-    'providers' => 
-    array (
-      0 => 'Turso\\Driver\\Laravel\\LibSQLDriverServiceProvider',
-    ),
-  ),
 );

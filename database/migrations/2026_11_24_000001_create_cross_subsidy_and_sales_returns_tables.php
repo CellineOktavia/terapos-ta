@@ -64,7 +64,7 @@ return new class extends Migration
             $table->unsignedInteger('qty');
             $table->decimal('refund_amount', 15, 2);
             $table->timestamps();
-            $table->unique(['penjualan_return_id', 'detail_penjualan_id']);
+            $table->unique(['penjualan_return_id', 'detail_penjualan_id'], 'dpr_return_detail_unique');
         });
 
         Schema::create('cross_subsidy_ledger_entries', function (Blueprint $table) {
@@ -82,8 +82,8 @@ return new class extends Migration
             $table->decimal('unit_amount_snapshot', 15, 2)->nullable();
             $table->string('description')->nullable();
             $table->timestamps();
-            $table->index(['program_id', 'entry_type']);
-            $table->index(['detail_penjualan_id', 'entry_type']);
+            $table->index(['program_id', 'entry_type'], 'csle_program_type_idx');
+            $table->index(['detail_penjualan_id', 'entry_type'], 'csle_detail_type_idx');
         });
     }
 

@@ -21,7 +21,7 @@ return new class extends Migration
         Schema::create('discount_setting_histories', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('discount_setting_id')
-                ->constrained('discount_settings')
+                ->constrained('discount_settings', 'id', 'dsh_discount_fk')
                 ->restrictOnDelete();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();
             $table->string('jenis_perubahan', 40);
@@ -29,7 +29,7 @@ return new class extends Migration
             $table->json('data_sesudah');
             $table->timestamp('created_at')->useCurrent();
 
-            $table->index(['discount_setting_id', 'created_at']);
+            $table->index(['discount_setting_id', 'created_at'], 'dsh_discount_created_idx');
         });
 
         Schema::table('penjualans', function (Blueprint $table): void {
