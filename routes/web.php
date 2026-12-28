@@ -19,10 +19,12 @@ Route::get('/', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/', [AuthController::class, 'login']);
 
 Route::middleware(['auth', \App\Http\Middleware\EnsureActiveUser::class])->group(function () {
-    Route::get('/api/search/autocomplete', [ProductController::class, 'autocomplete'])
+    // Search Autocomplete Routes (tanpa awalan /api agar tidak bentrok dengan folder api/ Vercel)
+    Route::get('/search/autocomplete', [ProductController::class, 'autocomplete'])
         ->name('search.autocomplete');
-    Route::get('/api/search/brands', [ProductController::class, 'brandAutocomplete'])
+    Route::get('/search/brands', [ProductController::class, 'brandAutocomplete'])
         ->name('search.brands');
+
     // Kategori Routes
     Route::get('/kategori', [CategoryController::class, 'index'])->name('kategori.index');
     Route::post('/kategori', [CategoryController::class, 'store'])->name('kategori.store');
@@ -100,6 +102,10 @@ Route::middleware(['auth', \App\Http\Middleware\EnsureActiveUser::class])->group
     Route::get('/penjualan/{penjualan}', [PenjualanController::class, 'show'])->name('penjualan.show');
     Route::get('/penjualan/{penjualan}/nota', [PenjualanController::class, 'receiptPdf'])->name('penjualan.nota');
 
+    // Realtime Dashboard Data Endpoint (tanpa awalan /api)
+    Route::get('/dashboard/realtime', [OwnerDashboardController::class, 'realtime'])
+        ->name('dashboard.realtime');
+
     // Logout Route
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
@@ -122,7 +128,3 @@ Route::middleware(['auth', 'role:co_owner'])->group(function () {
 Route::middleware(['auth', 'role:owner'])->group(function () {
     Route::get('/owner/dashboard', [OwnerDashboardController::class, 'index'])->name('owner.dashboard');
 });
-
-// Realtime Dashboard Data Endpoint
-    Route::middleware(['auth', \App\Http\Middleware\EnsureActiveUser::class])->get('/api/dashboard/realtime', [OwnerDashboardController::class, 'realtime'])
-        ->name('dashboard.realtime');
