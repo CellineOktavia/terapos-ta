@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductPriceHistory;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Database\QueryException;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -17,22 +17,39 @@ class ProductController extends Controller
     public function autocomplete(Request $request)
     {
         $search = trim((string) $request->input('q', ''));
+        $searchLower = mb_strtolower($search);
         $includeInactive = $request->boolean('include_inactive');
         $activeOnly = !$includeInactive && !in_array($request->input('status'), ['all', 'inactive'], true);
 
-        $products = Product::query()
+        $query = Product::query()
             ->with('category:id,nama_kategori')
-            ->when($activeOnly, fn ($query) => $query->where('aktif', true))
-            ->when($request->boolean('available_only'), fn ($query) => $query->where('stok', '>', 0))
-            ->when($request->input('status') === 'inactive', fn ($query) => $query->where('aktif', false))
-            ->when($request->input('category_id'), fn ($query, $id) => $query->where('category_id', $id))
-            ->when($request->input('merk'), fn ($query, $brand) => $query->where('merk', $brand))
-            ->when($search !== '', fn ($query) => $query->searchCatalog($search))
-            ->orderByRaw("CASE WHEN LOWER(kode_produk) = ? THEN 0 WHEN LOWER(kode_produk) LIKE ? THEN 1 WHEN LOWER(nama_produk) LIKE ? THEN 2 ELSE 3 END",
-                [mb_strtolower($search), mb_strtolower($search) . '%', mb_strtolower($search) . '%'])
+            ->when($activeOnly, fn ($q) => $q->where('aktif', true))
+            ->when($request->boolean('available_only'), fn ($q) => $q->where('stok', '>', 0))
+            ->when($request->input('status') === 'inactive', fn ($q) => $q->where('aktif', false))
+            ->when($request->input('category_id'), fn ($q, $id) => $q->where('category_id', $id))
+            ->when($request->input('merk'), fn ($q, $brand) => $q->where('merk', $brand))
+            ->when($search !== '', function ($q) use ($search) {
+                $like = '%' . $search . '%';
+                $q->where(function ($sub) use ($like) {
+                    $sub->where('kode_produk', 'like', $like)
+                        ->orWhere('nama_produk', 'like', $like)
+                        ->orWhere('merk', 'like', $like);
+                });
+            });
+
+        if ($search !== '') {
+            $query->orderByRaw(
+                'CASE WHEN LOWER(kode_produk) = ? THEN 0 WHEN LOWER(kode_produk) LIKE ? THEN 1 WHEN LOWER(nama_produk) LIKE ? THEN 2 ELSE 3 END',
+                [$searchLower, $searchLower . '%', $searchLower . '%']
+            );
+        }
+
+        $products = $query
             ->orderBy('nama_produk')
             ->limit(10)
             ->get();
+
+        $isOwner = Auth::check() && Auth::user()->isOwner();
 
         return response()->json($products->map(fn (Product $product) => [
             'id' => $product->id,
@@ -41,7 +58,7 @@ class ProductController extends Controller
             'merk' => $product->merk,
             'category' => $product->category?->nama_kategori,
             'stock' => (int) $product->stok,
-            ...(Auth::user()->isOwner() ? ['buy_price' => (float) $product->harga_beli] : []),
+            ...($isOwner ? ['buy_price' => (float) $product->harga_beli] : []),
             'sell_price' => (float) $product->harga_jual,
             'unit' => $product->satuan,
             'display' => $product->kode_produk . ' — ' . $product->nama_produk,
@@ -49,7 +66,7 @@ class ProductController extends Controller
                 $product->category?->nama_kategori,
                 $product->merk,
                 'Stok ' . $product->stok . ' ' . $product->satuan,
-                Auth::user()->isOwner() ? 'Harga beli Rp ' . \App\Support\Rupiah::format($product->harga_beli) : null,
+                $isOwner ? 'Harga beli Rp ' . \App\Support\Rupiah::format($product->harga_beli) : null,
                 'Harga jual Rp ' . \App\Support\Rupiah::format($product->harga_jual),
             ])),
         ]));
@@ -57,20 +74,19 @@ class ProductController extends Controller
 
     public function brandAutocomplete(Request $request)
     {
-        $search = mb_strtolower(trim((string) $request->input('q', '')));
+        $search = trim((string) $request->input('q', ''));
+
         $brands = Product::query()
             ->whereNotNull('merk')
-            ->whereRaw("TRIM(merk) <> ''")
-            ->when($search !== '', fn ($query) => $query->whereRaw(
-                'LOWER(TRIM(merk)) LIKE ?',
-                ['%' . $search . '%']
-            ))
-            ->selectRaw('MIN(TRIM(merk)) as name')
-            ->groupByRaw('LOWER(TRIM(merk))')
-            ->orderBy('name')
+            ->where('merk', '<>', '')
+            ->when($search !== '', fn ($q) => $q->where('merk', 'like', '%' . $search . '%'))
+            ->select('merk')
+            ->distinct()
+            ->orderBy('merk')
             ->limit(50)
-            ->get()
-            ->map(fn ($brand) => ['name' => $brand->name]);
+            ->pluck('merk')
+            ->map(fn (string $name) => ['name' => $name])
+            ->values();
 
         return response()->json($brands);
     }
@@ -97,7 +113,14 @@ class ProductController extends Controller
             ->when(($filters['status'] ?? 'active') !== 'all', function ($query) use ($filters) {
                 $query->where('aktif', ($filters['status'] ?? 'active') === 'active');
             })
-            ->when($filters['search'] ?? null, fn ($query, $search) => $query->searchCatalog($search))
+            ->when($filters['search'] ?? null, function ($query, $search) {
+                $like = '%' . trim($search) . '%';
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('kode_produk', 'like', $like)
+                        ->orWhere('nama_produk', 'like', $like)
+                        ->orWhere('merk', 'like', $like);
+                });
+            })
             ->orderBy('nama_produk')
             ->paginate(25)
             ->withQueryString();
@@ -111,7 +134,12 @@ class ProductController extends Controller
             ->orderBy('merk')
             ->pluck('merk');
 
-        $statusCounts = ['all' => Product::count(), 'active' => Product::where('aktif', true)->count(), 'inactive' => Product::where('aktif', false)->count()];
+        $statusCounts = [
+            'all' => Product::count(),
+            'active' => Product::where('aktif', true)->count(),
+            'inactive' => Product::where('aktif', false)->count(),
+        ];
+
         return view('produk.index', compact('products', 'filters', 'categories', 'brands', 'statusCounts'));
     }
 
@@ -221,12 +249,12 @@ class ProductController extends Controller
         return view('produk.edit', [
             'product' => $product,
             'categories' => Category::where(function ($query) use ($product) {
-                    $query->whereHas('products', fn ($productQuery) => $productQuery->where('aktif', true))
-                        ->orWhereKey($product->category_id);
-                })
+                $query->whereHas('products', fn ($productQuery) => $productQuery->where('aktif', true))
+                    ->orWhereKey($product->category_id);
+            })
                 ->orderBy('nama_kategori')
                 ->get(),
-            'existingProducts' => Product::query()->with('category:id,nama_kategori')->orderBy('nama_produk')->get(['id','category_id','kode_produk','nama_produk','merk','satuan','harga_jual']),
+            'existingProducts' => Product::query()->with('category:id,nama_kategori')->orderBy('nama_produk')->get(['id', 'category_id', 'kode_produk', 'nama_produk', 'merk', 'satuan', 'harga_jual']),
             'codeBase' => $this->codeBase($product->kode_produk),
         ]);
     }
@@ -250,7 +278,7 @@ class ProductController extends Controller
             'stok_minimum' => ['required', 'integer', 'min:0'],
             'harga_beli' => ['required', 'numeric', 'min:0'],
             'harga_jual' => ['required', 'numeric', 'min:0'],
-                        'deskripsi' => ['nullable', 'string'],
+            'deskripsi' => ['nullable', 'string'],
         ]);
 
         $newSalePrice = (float) $validated['harga_jual'];
@@ -340,6 +368,7 @@ class ProductController extends Controller
         });
         $product->refresh();
         $message = $product->aktif ? 'Barang berhasil diaktifkan kembali.' : 'Barang berhasil dinonaktifkan. Barang dapat ditemukan kembali pada daftar Barang Nonaktif.';
+
         return redirect()->route('produk.index', ['status' => $product->aktif ? 'active' : 'inactive'])->with('success', $message);
     }
 
