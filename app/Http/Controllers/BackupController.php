@@ -11,10 +11,6 @@ use RuntimeException;
 
 class BackupController extends Controller
 {
-    /**
-     * Path direktori tempat menyimpan file backup.
-     * Di Vercel (serverless), gunakan /tmp jika storage tidak writable.
-     */
     private function getBackupPath(): string
     {
         $path = storage_path('app/private/backups');
@@ -31,9 +27,6 @@ class BackupController extends Controller
         return $path;
     }
 
-    /**
-     * Menampilkan daftar backup.
-     */
     public function index()
     {
         $backupDir = $this->getBackupPath();
@@ -57,9 +50,6 @@ class BackupController extends Controller
         return view('backup.index', compact('backups', 'latestBackup'));
     }
 
-    /**
-     * Proses pembuatan backup database (mendukung MySQL dan SQLite).
-     */
     public function store(Request $request)
     {
         $connection = DB::connection();
@@ -76,14 +66,12 @@ class BackupController extends Controller
         return redirect()->back()->with('error', "Driver database '{$driver}' belum didukung untuk backup otomatis.");
     }
 
-    /**
-     * Backup MySQL ke file .sql murni lewat PDO (aman untuk Vercel & Clever Cloud).
-     */
     private function backupMysql($connection)
     {
         $pdo = $connection->getPdo();
         $dbName = $connection->getDatabaseName();
         $backupFileName = 'backup_terapos_' . now()->format('Y-m-d_H-i-s') . '_' . bin2hex(random_bytes(3)) . '.sql';
+
         $sql = "-- TERAPOS MySQL Backup\n";
         $sql .= "-- Database: {$dbName}\n";
         $sql .= "-- Generated at: " . now()->toDateTimeString() . "\n\n";
@@ -122,14 +110,10 @@ class BackupController extends Controller
         $destinationPath = $this->getBackupPath() . DIRECTORY_SEPARATOR . $backupFileName;
         File::put($destinationPath, $sql);
 
-        return response()->download($destinationPath, $backupFileName, [
-            'Content-Type' => 'application/sql',
-        ]);
+        // Tidak langsung download — kembali ke halaman daftar backup
+        return redirect()->back()->with('success', "Backup database berhasil dibuat: {$backupFileName}");
     }
 
-    /**
-     * Backup SQLite ke file .sqlite.
-     */
     private function backupSqlite($connection)
     {
         $configuredPath = $connection->getDatabaseName();
@@ -164,9 +148,6 @@ class BackupController extends Controller
         return redirect()->back()->with('success', "Backup database berhasil dibuat: {$backupFileName}");
     }
 
-    /**
-     * Download file backup (.sql atau .sqlite).
-     */
     public function download($filename)
     {
         $cleanFilename = basename($filename);
