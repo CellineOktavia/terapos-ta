@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Penjualan;
+use App\Models\PenerimaanBarang;
+use App\Models\Product;
+use Carbon\Carbon;
+use Carbon\CarbonPeriod;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
+
+class DashboardDataService
+{
+    public function getDashboardData(?Request $request = null): array
+    {
+        $periodData = \App\Support\BusinessTime::period($request ?? request());
+        $now = \App\Support\BusinessTime::now();
+        $today = $now->copy()->startOfDay();
+        $period = $periodData['key'];
+        $periodStart = $periodData['start'];
+        $periodEnd = $periodData['end'];
+        $monthStart = $now->copy()->startOfMonth();
+        $monthEnd = $now->copy()->endOfMonth();
+
+        $dailySales = Penjualan::query()
+            ->whereDate('tanggal', $today)
+            ->sum('total');
+
+        $monthlySales = Penjualan::query()
+            ->whereDate('tanggal', '>=', $monthStart->toDateString())->whereDate('tanggal', '<=', $monthEnd->toDateString())
+            ->sum('total');
+
+        $salesByDate = Penjualan::query()
+            ->selectRaw('DATE(tanggal) as sale_date, SUM(total) as total')
+            ->whereDate('tanggal', '>=', $periodStart->toDateString())->whereDate('tanggal', '<=', $periodEnd->toDateString())
+            ->groupByRaw('DATE(tanggal)')
+            ->get()
+            ->keyBy('sale_date');
+
+        if ($period === 'year') {
+            $chartStart = $periodStart->copy();
+            $chartDates = collect(range(1, 12))->map(fn (int $month) => $chartStart->copy()->month($month)->startOfMonth());
+            $salesRows = Penjualan::query()
+                ->whereDate('tanggal', '>=', $periodStart->toDateString())->whereDate('tanggal', '<=', $periodEnd->toDateString())
+                ->selectRaw('strftime(\'%m\', tanggal) as period_key')
+                ->selectRaw('SUM(total) as total')
+                ->groupByRaw('strftime(\'%m\', tanggal)')
+                ->get()->keyBy('period_key');
+            $salesChartLabels = $chartDates->map(fn (Carbon $date) => $date->locale('id')->translatedFormat('M'))->values();
+            $salesChartValues = $chartDates->map(fn (Carbon $date) => (float) ($salesRows->get(str_pad((string) $date->month, 2, '0', STR_PAD_LEFT))->total ?? 0))->values();
+        } else {
+            $chartDates = collect(CarbonPeriod::create($periodStart->copy()->startOfDay(), $periodEnd->copy()->startOfDay()));
+            $salesChartLabels = $chartDates
+                ->map(fn (Carbon $date) => $date->locale('id')->translatedFormat('d M'))
+                ->values();
+            $salesChartValues = $chartDates
+                ->map(fn (Carbon $date) => (float) ($salesByDate[$date->toDateString()]->total ?? 0))
+                ->values();
+        }
+
+        $topProducts = DB::table('detail_penjualans')
+            ->join('products', 'detail_penjualans.product_id', '=', 'products.id')
+            ->select(
+                'products.id',
+                'products.nama_produk',
+                'products.satuan',
+                DB::raw('SUM(detail_penjualans.qty) as qty_terjual')
+            )
+            ->where('products.aktif', true)
+            ->whereDate('penjualans.tanggal', '>=', $periodStart->toDateString())->whereDate('penjualans.tanggal', '<=', $periodEnd->toDateString())
+            ->join('penjualans', 'detail_penjualans.penjualan_id', '=', 'penjualans.id')
+            ->groupBy('products.id', 'products.nama_produk', 'products.satuan')
+            ->orderByDesc('qty_terjual')
+            ->orderBy('products.nama_produk')
+            ->limit(5)
+            ->get();
+
+        $criticalProducts = Product::query()
+            ->where('aktif', true)
+            ->stockCritical()
+            ->orderByRaw('CASE WHEN stok = 0 THEN 0 ELSE 1 END')
+            ->orderBy('stok')
+            ->orderBy('nama_produk')
+            ->limit(5)
+            ->get(['id', 'kode_produk', 'nama_produk', 'stok', 'stok_minimum', 'satuan']);
+
+        $activeProductCount = Product::query()->where('aktif', true)->count();
+        $safeStockCount = Product::query()->where('aktif', true)->stockSafe()->count();
+        $lowStockCount = Product::query()->where('aktif', true)->stockLow()->count();
+        $outStockCount = Product::query()->where('aktif', true)->stockOut()->count();
+
+        return [
+            'periodLabel' => $periodStart->locale('id')->translatedFormat('d M Y') . ' - ' . $periodEnd->locale('id')->translatedFormat('d M Y'),
+            'periodKey' => $period,
+            'period' => $periodData,
+            'periodSales' => (float) $salesByDate->sum('total'),
+            'periodSalesCount' => Penjualan::whereDate('tanggal', '>=', $periodStart->toDateString())->whereDate('tanggal', '<=', $periodEnd->toDateString())->count(),
+            'activeProductCount' => $activeProductCount,
+            'safeStockCount' => $safeStockCount,
+            'lowStockCount' => $lowStockCount,
+            'outStockCount' => $outStockCount,
+            'todaySales' => (float) $dailySales,
+            'todaySalesCount' => Penjualan::query()
+                ->whereDate('tanggal', $today)
+                ->where('status', 'completed')
+                ->count(),
+            'todayItemsSold' => (int) DB::table('detail_penjualans')
+                ->join('penjualans', 'detail_penjualans.penjualan_id', '=', 'penjualans.id')
+                ->whereDate('penjualans.tanggal', $today)
+                ->sum('detail_penjualans.qty'),
+            'criticalStockCount' => Product::query()->where('aktif', true)->stockCritical()->count(),
+            'monthSales' => (float) $monthlySales,
+            'monthSalesCount' => Penjualan::query()
+                ->whereDate('tanggal', '>=', $monthStart->toDateString())->whereDate('tanggal', '<=', $monthEnd->toDateString())
+                ->where('status', 'completed')
+                ->count(),
+            'salesChartLabels' => $salesChartLabels,
+            'salesChartValues' => $salesChartValues,
+            'topProducts' => $topProducts,
+            'criticalProducts' => $criticalProducts,
+            'latestSales' => Penjualan::query()
+                ->with('user')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(5)
+                ->get(),
+            'latestReceipts' => PenerimaanBarang::query()
+                ->with('user')
+                ->withCount('detailPenerimaanBarangs')
+                ->withSum('detailPenerimaanBarangs', 'qty')
+                ->orderByDesc('created_at')
+                ->limit(5)
+                ->get(),
+        ];
+    }
+}
