@@ -9,6 +9,15 @@ class AuthController extends Controller
 {
     public function showLogin()
     {
+        if (Auth::check()) {
+            $user = Auth::user();
+            if ($user->role === 'owner') {
+                return redirect()->route('owner.dashboard');
+            }
+
+            return redirect()->route('dashboard');
+        }
+
         return view('auth.login');
     }
 
@@ -19,16 +28,12 @@ class AuthController extends Controller
             'password' => ['required'],
         ]);
 
-        if (!Auth::attempt(
-            $credentials,
-            $request->filled('remember')
-        )) {
-
+        if (!Auth::attempt($credentials, $request->boolean('remember'))) {
             return back()
                 ->withErrors([
-                    'email' => 'Email atau password salah'
+                    'email' => 'Email atau password salah',
                 ])
-                ->withInput();
+                ->withInput($request->only('email', 'remember'));
         }
 
         $user = Auth::user();
@@ -58,9 +63,7 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         if ($user->role === 'owner') {
-
-            return redirect()
-                ->route('owner.dashboard');
+            return redirect()->route('owner.dashboard');
         }
 
         return redirect()->route('dashboard');

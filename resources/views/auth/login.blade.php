@@ -40,7 +40,6 @@
             position: relative;
         }
 
-        /* Animated background blobs */
         .bg-blob {
             position: fixed;
             border-radius: 50%;
@@ -79,18 +78,10 @@
         }
 
         @keyframes float {
-
-            0%,
-            100% {
-                transform: translateY(0) scale(1);
-            }
-
-            50% {
-                transform: translateY(-30px) scale(1.05);
-            }
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-30px) scale(1.05); }
         }
 
-        /* Grid pattern overlay */
         body::before {
             content: '';
             position: fixed;
@@ -101,7 +92,6 @@
             z-index: 0;
         }
 
-        /* Main wrapper */
         .auth-wrapper {
             position: relative;
             z-index: 1;
@@ -110,7 +100,6 @@
             padding: 1rem;
         }
 
-        /* Logo bar */
         .brand-bar {
             display: flex;
             align-items: center;
@@ -138,7 +127,6 @@
             letter-spacing: -0.5px;
         }
 
-        /* Card */
         .auth-card {
             background: #fff;
             border-radius: 20px;
@@ -149,27 +137,13 @@
         }
 
         @keyframes slideDown {
-            from {
-                opacity: 0;
-                transform: translateY(-20px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         @keyframes slideUp {
-            from {
-                opacity: 0;
-                transform: translateY(24px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         .auth-heading {
@@ -186,7 +160,6 @@
             margin-bottom: 1.75rem;
         }
 
-        /* Alert */
         .alert-terapos {
             border-radius: 10px;
             font-size: 0.85rem;
@@ -205,7 +178,6 @@
             color: var(--terapos-teal-dark);
         }
 
-        /* Form labels */
         .form-label-terapos {
             font-size: 0.82rem;
             font-weight: 600;
@@ -214,7 +186,6 @@
             display: block;
         }
 
-        /* Input group */
         .input-wrap {
             position: relative;
             margin-bottom: 1.1rem;
@@ -250,7 +221,7 @@
             box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
         }
 
-        .form-control-terapos:focus+.input-icon,
+        .form-control-terapos:focus + .input-icon,
         .input-icon.active {
             color: var(--terapos-blue);
         }
@@ -267,7 +238,6 @@
             display: block;
         }
 
-        /* Password toggle */
         .pw-toggle {
             position: absolute;
             right: 13px;
@@ -289,7 +259,6 @@
             background: var(--terapos-blue-light);
         }
 
-        /* Remember + forgot row */
         .row-extras {
             display: flex;
             align-items: center;
@@ -331,7 +300,6 @@
             text-decoration: underline;
         }
 
-        /* Submit button */
         .btn-terapos {
             width: 100%;
             height: 50px;
@@ -377,43 +345,48 @@
             transform: none;
         }
 
-        /* Divider */
-        .divider {
+        .legal-notice {
+            margin-top: 1.25rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--terapos-border);
             display: flex;
-            align-items: center;
-            gap: 12px;
-            margin: 1.4rem 0;
-            color: var(--terapos-muted);
-            font-size: 0.78rem;
-        }
-
-        .divider::before,
-        .divider::after {
-            content: '';
-            flex: 1;
-            height: 1px;
-            background: var(--terapos-border);
-        }
-
-        /* Register link */
-        .register-cta {
-            text-align: center;
-            font-size: 0.85rem;
+            align-items: flex-start;
+            gap: .65rem;
+            font-size: .78rem;
+            line-height: 1.6;
             color: var(--terapos-muted);
         }
 
-        .register-cta a {
-            color: var(--terapos-teal);
-            font-weight: 700;
+        .legal-icon {
+            color: var(--terapos-blue);
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+
+        .legal-link {
             text-decoration: none;
-            transition: color .2s;
+            font-weight: 600;
+            transition: .2s ease;
         }
 
-        .register-cta a:hover {
+        .privacy-link {
+            color: var(--terapos-blue);
+        }
+
+        .privacy-link:hover {
+            color: var(--terapos-blue-dark);
+            text-decoration: underline;
+        }
+
+        .terms-link {
+            color: var(--terapos-teal);
+        }
+
+        .terms-link:hover {
             color: var(--terapos-teal-dark);
+            text-decoration: underline;
         }
 
-        /* Footer note */
         .auth-footer {
             text-align: center;
             margin-top: 1.75rem;
@@ -422,7 +395,6 @@
             opacity: .85;
         }
 
-        /* Loading spinner inside button */
         .spinner {
             width: 18px;
             height: 18px;
@@ -434,125 +406,22 @@
         }
 
         @keyframes spin {
-            to {
-                transform: rotate(360deg);
-            }
+            to { transform: rotate(360deg); }
         }
 
-        .back-home-wrapper {
-
-            margin-top: 1rem;
-            margin-bottom: .5rem;
-
-            text-align: center;
-        }
-
-        .back-home-btn {
-
-            display: inline-flex;
-
-            align-items: center;
-            gap: .5rem;
-
-            padding: .75rem 1rem;
-
-            border-radius: 12px;
-
-            text-decoration: none;
-
-            color: var(--terapos-muted);
-
-            font-size: .85rem;
-            font-weight: 600;
-
-            transition: all .25s ease;
-        }
-
-        .back-home-btn:hover {
-
-            background: var(--terapos-blue-light);
-
-            color: var(--terapos-blue);
-
-            transform: translateX(-3px);
-        }
-
-        .back-home-btn i {
-
-            font-size: 1rem;
-        }
-
-        /* Responsive */
         @media (max-width: 480px) {
-            .auth-card {
-                padding: 1.5rem;
-            }
-
-            .auth-heading {
-                font-size: 1.35rem;
-            }
-
-            /* Legal Notice */
-
-            .legal-notice {
-                margin-top: 1.25rem;
-                padding-top: 1rem;
-
-                border-top: 1px solid var(--terapos-border);
-
-                display: flex;
-                align-items: flex-start;
-                gap: .65rem;
-
-                font-size: .78rem;
-                line-height: 1.6;
-
-                color: var(--terapos-muted);
-            }
-
-            .legal-icon {
-                color: var(--terapos-blue);
-                margin-top: 2px;
-                flex-shrink: 0;
-            }
-
-            .legal-link {
-                text-decoration: none;
-                font-weight: 600;
-                transition: .2s ease;
-            }
-
-            .privacy-link {
-                color: var(--terapos-blue);
-            }
-
-            .privacy-link:hover {
-                color: var(--terapos-blue-dark);
-                text-decoration: underline;
-            }
-
-            .terms-link {
-                color: var(--terapos-teal);
-            }
-
-            .terms-link:hover {
-                color: var(--terapos-teal-dark);
-                text-decoration: underline;
-            }
+            .auth-card { padding: 1.5rem; }
+            .auth-heading { font-size: 1.35rem; }
         }
     </style>
 </head>
 
 <body>
-
-    <!-- BG decorations -->
     <div class="bg-blob bg-blob-1"></div>
     <div class="bg-blob bg-blob-2"></div>
     <div class="bg-blob bg-blob-3"></div>
 
     <div class="auth-wrapper">
-
-        <!-- Brand -->
         <div class="brand-bar">
             <div class="brand-icon">
                 <i class="bi bi-box-seam-fill"></i>
@@ -560,19 +429,16 @@
             <span class="brand-name">TERAPOS</span>
         </div>
 
-        <!-- Card -->
         <div class="auth-card">
             <h1 class="auth-heading">Selamat Datang 👋</h1>
             <p class="auth-sub">Masuk ke akun Anda untuk melanjutkan</p>
 
-            {{-- Session status --}}
             @if (session('status'))
                 <div class="alert-terapos alert-terapos-success">
                     <i class="bi bi-check-circle-fill me-1"></i> {{ session('status') }}
                 </div>
             @endif
 
-            {{-- Validation errors --}}
             @if ($errors->any())
                 <div class="alert-terapos alert-terapos-danger">
                     <i class="bi bi-exclamation-triangle-fill me-1"></i>
@@ -583,7 +449,6 @@
             <form method="POST" action="{{ route('login') }}" id="loginForm">
                 @csrf
 
-                {{-- Email --}}
                 <label class="form-label-terapos" for="email">Email</label>
                 <div class="input-wrap">
                     <input id="email" type="email" name="email"
@@ -596,7 +461,6 @@
                     @enderror
                 </div>
 
-                {{-- Password --}}
                 <label class="form-label-terapos" for="password">Password</label>
                 <div class="input-wrap" style="margin-bottom: 0.5rem;">
                     <input id="password" type="password" name="password"
@@ -612,10 +476,10 @@
                     @enderror
                 </div>
 
-                {{-- Remember + Forgot --}}
                 <div class="row-extras">
-                    <label class="check-wrap">
-                        <input type="checkbox" name="remember" {{ old('remember') ? 'checked' : '' }}>
+                    <label class="check-wrap" for="remember">
+                        <input id="remember" type="checkbox" name="remember" value="1"
+                            {{ old('remember') ? 'checked' : '' }}>
                         <span class="check-label">Ingat saya</span>
                     </label>
                     @if (Route::has('password.request'))
@@ -623,7 +487,6 @@
                     @endif
                 </div>
 
-                {{-- Submit --}}
                 <button type="submit" class="btn-terapos" id="loginBtn">
                     <span class="spinner" id="loginSpinner"></span>
                     <i class="bi bi-box-arrow-in-right" id="loginIcon"></i>
@@ -631,7 +494,7 @@
                 </button>
             </form>
 
-            <div class="legal-notice py-3">
+            <div class="legal-notice">
                 <i class="bi bi-shield-check legal-icon"></i>
                 <span>
                     Dengan masuk, Anda menyetujui
@@ -653,6 +516,17 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
+        const emailInput = document.getElementById('email');
+        const rememberCheckbox = document.getElementById('remember');
+        const savedEmailKey = 'terapos_remember_email';
+
+        // Isi otomatis email tersimpan jika tidak ada old('email')
+        const savedEmail = localStorage.getItem(savedEmailKey);
+        if (savedEmail && !emailInput.value) {
+            emailInput.value = savedEmail;
+            rememberCheckbox.checked = true;
+        }
+
         // Password toggle
         const pwToggle = document.getElementById('pwToggle');
         const pwInput = document.getElementById('password');
@@ -671,9 +545,15 @@
             input.addEventListener('blur', () => icon.style.color = '');
         });
 
-        // Loading state on submit
+        // Simpan/hapus email saat submit + loading state
         const loginForm = document.getElementById('loginForm');
         loginForm.addEventListener('submit', () => {
+            if (rememberCheckbox.checked && emailInput.value.trim()) {
+                localStorage.setItem(savedEmailKey, emailInput.value.trim());
+            } else {
+                localStorage.removeItem(savedEmailKey);
+            }
+
             const btn = document.getElementById('loginBtn');
             const spinner = document.getElementById('loginSpinner');
             const icon = document.getElementById('loginIcon');
